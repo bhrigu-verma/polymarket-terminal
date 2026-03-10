@@ -1,0 +1,1149 @@
+Now I understand the current state - a dashboard with mock data and a broken News feed. Let me conduct deep research on all the areas you mentioned to architect a real paid SaaS product.
+Now I'll compile all my research into a comprehensive blueprint for your AI coding agent:
+
+---
+
+# 🚀 POLYMARKET TERMINAL: $50/MO SaaS TRANSFORMATION BLUEPRINT
+## For Antigravity AI Coding Agent
+
+---
+
+## EXECUTIVE SUMMARY
+
+Transform the current "toy" Polymarket dashboard into **"AlphaTerminal"** - a paid SaaS ($50/mo) that gives prediction market traders an unfair advantage through:
+1. **Zero-latency news** (30-60 seconds before Polymarket UI)
+2. **AI sentiment analysis** running locally via Ollama
+3. **Vacuum arbitrage detection** using cointegration math
+4. **Whale intelligence** with wallet clustering
+
+---
+
+## PART 1: ZERO-LATENCY NEWS ENGINE ("THE GREY HAT")
+
+### 1.1 Primary News Sources to Scrape (Ranked by Speed)
+
+**TIER 1 - FASTEST (Target These First):**
+
+| Source | URL/Handle | Update Frequency | Why It Matters |
+|--------|-----------|------------------|----------------|
+| Walter Bloomberg | `@DeItaone` on X | Real-time | 850K followers, posts Bloomberg Terminal headlines BEFORE they hit web. Caused $2.5T market swing on fake tariff news. |
+| Investing.com Economic Calendar | `investing.com/economic-calendar` | Every 10-30 sec | Most traders' primary source for macro events |
+| FXStreet Live | `fxstreet.com/news` | Real-time | Forex-focused but impacts crypto/politics markets |
+| Hammer Capital | `@yourfavorito` on X | Real-time | First to post breaking news (beat Walter Bloomberg on tariff news) |
+
+**TIER 2 - SECONDARY:**
+- CryptoPanic API (free tier: 100 req/day)
+- CoinDesk RSS feeds
+- The Block news feed
+- Reuters Breaking News Twitter
+
+### 1.2 Playwright Scraper Architecture
+
+```python
+# SCRAPER CONFIGURATION FOR ANTIGRAVITY AGENT
+# File: scraper/news_engine.py
+
+import asyncio
+from playwright.async_api import async_playwright
+from playwright_stealth import stealth_async
+import random
+import json
+from datetime import datetime
+
+# ROTATING RESIDENTIAL PROXY CONFIG
+PROXY_POOL = [
+    "http://user:pass@us.residential.proxy:8080",
+    "http://user:pass@eu.residential.proxy:8080",
+    # Use services like BrightData, Oxylabs, or Smartproxy
+]
+
+# STEALTH CONFIGURATION
+STEALTH_CONFIG = {
+    "headless": True,
+    "args": [
+        "--disable-blink-features=AutomationControlled",
+        "--disable-extensions",
+        "--disable-infobars",
+        "--no-first-run",
+        "--disable-background-timer-throttling",
+        "--disable-backgrounding-occluded-windows",
+        "--disable-renderer-backgrounding",
+    ]
+}
+
+# TARGET SELECTORS FOR EACH SOURCE
+SELECTORS = {
+    "investing_com": {
+        "url": "https://www.investing.com/economic-calendar/",
+        "headline": ".ecoCalContent .js-event-item td.event",
+        "impact": ".ecoCalContent .js-event-item td.sentiment",
+        "time": ".ecoCalContent .js-event-item td.time",
+        "actual": ".ecoCalContent .js-event-item td.actual",
+        "forecast": ".ecoCalContent .js-event-item td.forecast",
+    },
+    "fxstreet": {
+        "url": "https://www.fxstreet.com/news",
+        "headline": ".news-article__title",
+        "timestamp": ".news-article__time",
+    }
+}
+
+async def scrape_with_stealth(source_name, selector_config):
+    """
+    Scrape a single source with full stealth protection
+    """
+    proxy = random.choice(PROXY_POOL)
+    
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(
+            headless=True,
+            args=[
+                "--disable-blink-features=AutomationControlled",
+                f"--proxy-server={proxy}"
+            ]
+        )
+        
+        context = await browser.new_context(
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            viewport={"width": 1280 + random.randint(0, 100), "height": 720 + random.randint(0, 100)},
+            locale="en-US",
+            timezone_id="America/New_York",
+        )
+        
+        page = await context.new_page()
+        await stealth_async(page)  # Apply stealth patches
+        
+        try:
+            await page.goto(selector_config["url"], wait_until="networkidle", timeout=30000)
+            
+            # Random delay to mimic human
+            await asyncio.sleep(random.uniform(2, 5))
+            
+            # Extract headlines
+            headlines = await page.evaluate("""
+                () => {
+                    const items = document.querySelectorAll('.ecoCalContent .js-event-item');
+                    return Array.from(items).slice(0, 10).map(item => ({
+                        headline: item.querySelector('.event')?.textContent?.trim(),
+                        impact: item.querySelector('.sentiment')?.getAttribute('title'),
+                        time: item.querySelector('.time')?.textContent?.trim(),
+                        actual: item.querySelector('.actual')?.textContent?.trim(),
+                        forecast: item.querySelector('.forecast')?.textContent?.trim(),
+                        timestamp: new Date().toISOString()
+                    })).filter(item => item.headline);
+                }
+            """)
+            
+            return {
+                "source": source_name,
+                "scraped_at": datetime.utcnow().isoformat(),
+                "headlines": headlines
+            }
+            
+        except Exception as e:
+            return {"error": str(e), "source": source_name}
+        finally:
+            await browser.close()
+
+# SCRAPING SCHEDULE (10-second intervals with rotation)
+async def news_engine_loop():
+    """
+    Main loop - hits each source every 10 seconds with rotation
+    """
+    while True:
+        tasks = [
+            scrape_with_stealth("investing_com", SELECTORS["investing_com"]),
+            scrape_with_stealth("fxstreet", SELECTORS["fxstreet"]),
+            # Add more sources
+        ]
+        
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        
+        # Push to message queue for AI processing
+        for result in results:
+            if "error" not in result:
+                await process_news_item(result)
+        
+        # 10-second interval with jitter
+        await asyncio.sleep(random.uniform(8, 12))
+```
+
+### 1.3 X/Twitter Scraping (No API)
+
+```python
+# File: scraper/twitter_monitor.py
+# Use Nitter instances or direct scraping with rotation
+
+NITTER_INSTANCES = [
+    "https://nitter.net",
+    "https://nitter.it",
+    "https://nitter.cz",
+]
+
+TARGET_ACCOUNTS = [
+    "DeItaone",      # Walter Bloomberg
+    "yourfavorito",  # Hammer Capital
+    "elonmusk",      # Market-moving tweets
+    "realDonaldTrump", # Politics markets
+    "CryptoWhale",   # Crypto markets
+]
+
+async def scrape_twitter_account(account):
+    """
+    Scrape tweets without using Twitter API
+    """
+    nitter = random.choice(NITTER_INSTANCES)
+    url = f"{nitter}/{account}"
+    
+    # Use same stealth Playwright setup
+    # Extract: tweet text, timestamp, engagement metrics
+    # Look for: ALL CAPS headlines, alarm emojis, breaking news patterns
+```
+
+---
+
+## PART 2: AI SENTIMENT ENGINE (OLLAMA PIPELINE)
+
+### 2.1 Ollama Setup for <200ms Processing
+
+```bash
+# Install Ollama
+curl -fsSL https://ollama.com/install.sh | sh
+
+# Pull optimized 7B model (best speed/quality tradeoff)
+ollama pull mistral:7b-instruct-q4_K_M
+
+# For even faster processing, use:
+ollama pull phi3:3.8b-mini-instruct-q4_K_M
+
+# Start Ollama server
+ollama serve
+```
+
+### 2.2 The EXACT System Prompt
+
+```python
+# File: ai/sentiment_engine.py
+
+SYSTEM_PROMPT = """You are a financial news analyzer for prediction markets. Your task is to analyze news headlines and output ONLY a JSON response.
+
+RULES:
+1. Output MUST be valid JSON only - no markdown, no explanations
+2. impact_score: -10 (extremely bearish) to +10 (extremely bullish)
+3. confidence: 0-100 based on headline clarity
+4. relevant_markets: Array of market ID strings from the KNOWN_MARKETS list
+5. urgency: "immediate" (trade now), "high" (within hours), "medium" (within day), "low" (background)
+
+KNOWN_MARKETS:
+- "TRUMP_2024" - Trump wins 2024 election
+- "BTC_100K_2025" - Bitcoin reaches $100K by end of 2025
+- "BTC_100K_MARCH" - Bitcoin reaches $100K by March
+- "FED_CUTS_Q1" - Fed cuts rates in Q1 2025
+- "ETH_FLAUNCH_2025" - ETH Flare token launch
+- "CRYPTO_REG_2025" - Major crypto regulation bill
+- "BTC_150K_2025" - Bitcoin above $150K in 2025
+- "AI_TURING_2026" - AI passes Turing test by 2026
+- "SPACEX_IPO_2026" - SpaceX goes public by 2026
+- "TARIFF_PAUSE" - Trump tariff pause/suspension
+- "UKRAINE_WAR_END" - Ukraine war ends
+- "INFLATION_2025" - Inflation above 3% in 2025
+
+OUTPUT FORMAT:
+{
+    "impact_score": <number -10 to 10>,
+    "confidence": <number 0-100>,
+    "relevant_markets": [<string market IDs>],
+    "urgency": "immediate|high|medium|low",
+    "keywords": [<extracted key terms>],
+    "sentiment_label": "bullish|bearish|neutral"
+}
+
+EXAMPLES:
+Input: "BREAKING: Trump considering 90-day tariff pause for all countries except China"
+Output: {"impact_score":8,"confidence":85,"relevant_markets":["TARIFF_PAUSE","TRUMP_2024"],"urgency":"immediate","keywords":["tariff","pause","Trump"],"sentiment_label":"bullish"}
+
+Input: "Fed Chair Powell: No rate cuts expected in near term"
+Output: {"impact_score":-6,"confidence":90,"relevant_markets":["FED_CUTS_Q1"],"urgency":"high","keywords":["Fed","rate cuts","Powell"],"sentiment_label":"bearish"}
+"""
+
+import aiohttp
+import json
+import time
+
+OLLAMA_URL = "http://localhost:11434/api/generate"
+
+async def analyze_sentiment(headline: str) -> dict:
+    """
+    Analyze a headline using local Ollama - target <200ms
+    """
+    start_time = time.time()
+    
+    payload = {
+        "model": "mistral:7b-instruct-q4_K_M",
+        "prompt": f"{SYSTEM_PROMPT}\n\nInput: \"{headline}\"\nOutput:",
+        "stream": False,
+        "options": {
+            "temperature": 0.1,  # Low temp for consistent JSON
+            "num_predict": 200,   # Limit output tokens
+            "top_p": 0.9,
+            "top_k": 40,
+        }
+    }
+    
+    async with aiohttp.ClientSession() as session:
+        async with session.post(OLLAMA_URL, json=payload) as response:
+            result = await response.json()
+            
+            try:
+                # Parse JSON from response
+                analysis = json.loads(result["response"])
+                analysis["processing_time_ms"] = int((time.time() - start_time) * 1000)
+                analysis["headline"] = headline
+                return analysis
+            except json.JSONDecodeError:
+                return {
+                    "error": "Failed to parse JSON",
+                    "raw_response": result["response"],
+                    "headline": headline
+                }
+
+# BATCH PROCESSING for efficiency
+async def analyze_batch(headlines: list) -> list:
+    """
+    Process multiple headlines concurrently
+    """
+    tasks = [analyze_sentiment(h) for h in headlines]
+    return await asyncio.gather(*tasks)
+```
+
+### 2.3 Performance Optimization
+
+```python
+# File: ai/ollama_optimizer.py
+
+# OPTIMIZATION 1: Keep model loaded in memory
+# Run: ollama run mistral:7b-instruct-q4_K_M
+# Keep connection warm
+
+# OPTIMIZATION 2: Use GPU if available
+# OLLAMA_GPU_LAYERS=35 ollama serve
+
+# OPTIMIZATION 3: Quantized model for CPU
+# Use q4_K_M quantization - best speed/quality
+
+# OPTIMIZATION 4: Batch similar headlines
+# Group by topic, process together
+
+# OPTIMIZATION 5: Cache results
+import redis
+cache = redis.Redis(host='localhost', port=6379, db=0)
+
+async def cached_analyze(headline: str):
+    # Check cache first
+    cached = cache.get(f"sentiment:{hash(headline)}")
+    if cached:
+        return json.loads(cached)
+    
+    result = await analyze_sentiment(headline)
+    cache.setex(f"sentiment:{hash(headline)}", 3600, json.dumps(result))
+    return result
+```
+
+---
+
+## PART 3: VACUUM & ARBITRAGE DETECTION (THE MATH)
+
+### 3.1 Correlation Arbitrage Logic
+
+```python
+# File: arbitrage/vacuum_detector.py
+
+import numpy as np
+import pandas as pd
+from statsmodels.tsa.stattools import coint, adfuller
+from scipy import stats
+import asyncio
+
+class VacuumDetector:
+    """
+    Detects logical gaps between related prediction markets
+    """
+    
+    def __init__(self):
+        # Define market relationships (parent -> child/related)
+        self.market_pairs = [
+            # Bitcoin markets - parent/child relationship
+            ("BTC_100K_2025", "BTC_100K_MARCH"),  # If March hits 80%, 2025 should be close
+            
+            # Election markets
+            ("TRUMP_2024", "TRUMP_POPULAR_VOTE"),
+            ("TRUMP_2024", "GOP_SENATE_CONTROL"),
+            
+            # Fed rates
+            ("FED_CUTS_Q1", "FED_CUTS_2025"),
+            
+            # Crypto regulation
+            ("CRYPTO_REG_2025", "BTC_100K_2025"),  # Regulatory clarity helps BTC
+        ]
+        
+        self.thresholds = {
+            "min_zscore": 1.5,      # Entry threshold
+            "exit_zscore": 0.5,     # Exit threshold
+            "min_profit_pct": 2.0,  # Minimum 2% profit
+        }
+    
+    async def fetch_market_prices(self, market_ids: list):
+        """
+        Fetch current prices from Polymarket API
+        """
+        # Use Gamma API: https://gamma-api.polymarket.com/markets
+        # Or CLOB API: https://clob.polymarket.com/price
+        pass
+    
+    def calculate_zscore(self, spread: pd.Series) -> float:
+        """
+        Calculate z-score for mean reversion
+        """
+        return (spread.iloc[-1] - spread.mean()) / spread.std()
+    
+    def cointegration_test(self, series1: pd.Series, series2: pd.Series) -> dict:
+        """
+        Test if two markets are cointegrated
+        """
+        score, p_value, _ = coint(series1, series2)
+        
+        return {
+            "is_cointegrated": p_value < 0.05,
+            "p_value": p_value,
+            "score": score,
+            "confidence": (1 - p_value) * 100
+        }
+    
+    def detect_vacuum(self, market_a: dict, market_b: dict) -> dict:
+        """
+        Detect arbitrage opportunity between related markets
+        
+        Example:
+        - Market A: "BTC $100k by 2025" = 72% YES
+        - Market B: "BTC $100k by March" = 40% YES
+        
+        If BTC hits $100k by March, it MUST hit it by 2025.
+        So Market A should be >= Market B.
+        
+        If Market A < Market B, that's a vacuum.
+        """
+        
+        price_a = market_a["yes_price"]  # 0.72
+        price_b = market_b["yes_price"]  # 0.40
+        
+        # Logic gap detection
+        if market_a["implies"] == market_b:  # A implies B
+            # A should always be <= B (easier to happen)
+            if price_a > price_b + 0.05:  # 5% threshold
+                return {
+                    "type": "IMPLICATION_GAP",
+                    "description": f"{market_a['name']} implies {market_b['name']}",
+                    "market_a": market_a["id"],
+                    "market_b": market_b["id"],
+                    "price_a": price_a,
+                    "price_b": price_b,
+                    "gap": price_a - price_b,
+                    "signal": "BUY_B_SELL_A",
+                    "confidence": min(100, abs(price_a - price_b) * 200),
+                }
+        
+        # Statistical arbitrage using z-score
+        historical_spread = self.get_historical_spread(market_a["id"], market_b["id"])
+        zscore = self.calculate_zscore(historical_spread)
+        
+        if abs(zscore) > self.thresholds["min_zscore"]:
+            return {
+                "type": "STATISTICAL_ARB",
+                "zscore": zscore,
+                "market_a": market_a["id"],
+                "market_b": market_b["id"],
+                "signal": "LONG_UNDERVALUED" if zscore < 0 else "SHORT_OVERVALUED",
+                "expected_return": abs(zscore) * 2,  # Rough estimate
+            }
+        
+        return None
+
+    def get_historical_spread(self, market_a_id: str, market_b_id: str) -> pd.Series:
+        """
+        Fetch historical price data and calculate spread
+        """
+        # Fetch from Polymarket price history API
+        # /price-history endpoint
+        pass
+```
+
+### 3.2 Real-Time Arbitrage Scanner
+
+```python
+# File: arbitrage/scanner.py
+
+class ArbitrageScanner:
+    """
+    Continuously scan for arbitrage opportunities
+    """
+    
+    def __init__(self):
+        self.vacuum = VacuumDetector()
+        self.active_opportunities = []
+        
+    async def scan_loop(self):
+        """
+        Main scanning loop - runs every 5 seconds
+        """
+        while True:
+            opportunities = []
+            
+            # 1. Cross-exchange arbitrage (Polymarket vs Kalshi)
+            cross_ex = await self.scan_cross_exchange()
+            opportunities.extend(cross_ex)
+            
+            # 2. Vacuum arbitrage (related markets)
+            vacuum = await self.scan_vacuum()
+            opportunities.extend(vacuum)
+            
+            # 3. News-driven arbitrage
+            news = await self.scan_news_driven()
+            opportunities.extend(news)
+            
+            # Filter by minimum profit
+            valid = [
+                opp for opp in opportunities 
+                if opp.get("expected_profit_pct", 0) >= 2.0
+            ]
+            
+            # Sort by expected profit
+            valid.sort(key=lambda x: x.get("expected_profit_pct", 0), reverse=True)
+            
+            self.active_opportunities = valid[:10]  # Keep top 10
+            
+            # Push to WebSocket for real-time UI updates
+            await self.broadcast_opportunities(valid)
+            
+            await asyncio.sleep(5)
+    
+    async def scan_cross_exchange(self):
+        """
+        Compare prices between Polymarket and Kalshi
+        """
+        # Same event, different prices
+        opportunities = []
+        
+        # Example: Trump 2024
+        poly_price = await self.get_polymarket_price("TRUMP_2024")
+        kalshi_price = await self.get_kalshi_price("TRUMP-2024-WIN")
+        
+        if abs(poly_price - kalshi_price) > 0.02:  # 2% diff
+            opportunities.append({
+                "type": "CROSS_EXCHANGE",
+                "market": "Trump wins 2024",
+                "buy_exchange": "kalshi" if kalshi_price < poly_price else "polymarket",
+                "sell_exchange": "polymarket" if kalshi_price < poly_price else "kalshi",
+                "buy_price": min(poly_price, kalshi_price),
+                "sell_price": max(poly_price, kalshi_price),
+                "expected_profit_pct": abs(poly_price - kalshi_price) * 100,
+            })
+        
+        return opportunities
+```
+
+---
+
+## PART 4: WHALE WATCHING 2.0 (WALLET CLUSTERING)
+
+### 4.1 Data Sources
+
+```python
+# File: whales/clustering.py
+
+"""
+Whale Intelligence System
+
+Data Sources:
+1. Polymarket Data API: /holders endpoint
+2. Dune Analytics: Free queries for Polymarket
+3. Arkham Intelligence: Public labels (limited)
+4. On-chain: Polygon RPC for direct queries
+"""
+
+import aiohttp
+import json
+
+class WhaleClustering:
+    """
+    Cluster wallets by behavior and tag known entities
+    """
+    
+    def __init__(self):
+        self.known_entities = {
+            # From Arkham/Dune public data
+            "0x...": {"name": "Wintermute", "type": "market_maker"},
+            "0x...": {"name": "Cumberland", "type": "market_maker"},
+            "0x...": {"name": "Jump Trading", "type": "prop_trader"},
+        }
+        
+        self.whale_threshold = 100000  # $100K+ positions
+    
+    async def fetch_top_holders(self, market_id: str):
+        """
+        Fetch top holders from Polymarket Data API
+        GET /holders?market={conditionId}
+        """
+        url = f"https://data-api.polymarket.com/holders?market={market_id}"
+        
+        async with aiohttp.ClientSession() as session:
+            async with session.get(url) as response:
+                data = await response.json()
+                return data.get("holders", [])
+    
+    def calculate_win_rate(self, trades: list) -> float:
+        """
+        Calculate whale's historical win rate
+        """
+        if not trades:
+            return 0.0
+        
+        winning_trades = sum(1 for t in trades if t["pnl"] > 0)
+        return (winning_trades / len(trades)) * 100
+    
+    def cluster_wallets(self, wallets: list) -> dict:
+        """
+        Cluster wallets by trading behavior
+        """
+        clusters = {
+            "smart_money": [],      # High win rate, large positions
+            "dumb_money": [],       # Low win rate, chases pumps
+            "insiders": [],         # Trades before major moves
+            "market_makers": [],    # Provides liquidity
+        }
+        
+        for wallet in wallets:
+            win_rate = self.calculate_win_rate(wallet.get("trades", []))
+            avg_position = wallet.get("avg_position_size", 0)
+            trade_frequency = wallet.get("trade_count", 0)
+            
+            # Smart money: >70% win rate, >$100K positions
+            if win_rate > 70 and avg_position >= self.whale_threshold:
+                clusters["smart_money"].append({
+                    **wallet,
+                    "win_rate": win_rate,
+                    "classification": "smart_money"
+                })
+            
+            # Insiders: trades within 1 hour of major price moves
+            elif self.detect_insider_pattern(wallet.get("trades", [])):
+                clusters["insiders"].append({
+                    **wallet,
+                    "classification": "insider"
+                })
+            
+            # Market makers: high trade frequency, balanced positions
+            elif trade_frequency > 100:
+                clusters["market_makers"].append({
+                    **wallet,
+                    "classification": "market_maker"
+                })
+            
+            else:
+                clusters["dumb_money"].append({
+                    **wallet,
+                    "win_rate": win_rate,
+                    "classification": "dumb_money"
+                })
+        
+        return clusters
+    
+    def detect_insider_pattern(self, trades: list) -> bool:
+        """
+        Detect if wallet trades before major price movements
+        """
+        # Look for trades within 1 hour before >5% price moves
+        for trade in trades:
+            price_move = trade.get("following_price_move_pct", 0)
+            time_before = trade.get("minutes_before_major_move", 999)
+            
+            if abs(price_move) > 5 and time_before < 60:
+                return True
+        
+        return False
+    
+    def calculate_confidence_score(self, whale: dict, sentiment: dict) -> dict:
+        """
+        Calculate Copy Trade Confidence Score
+        
+        HIGH CONFLICT = High Value Signal
+        - Whale buys YES (90% win rate)
+        - News sentiment is BEARISH (-7 score)
+        = Whale knows something the market doesn't
+        """
+        whale_signal = "BUY" if whale.get("recent_trade") == "buy_yes" else "SELL"
+        whale_win_rate = whale.get("win_rate", 50)
+        sentiment_score = sentiment.get("impact_score", 0)
+        
+        # Calculate conflict
+        if whale_signal == "BUY" and sentiment_score < -5:
+            conflict_level = "HIGH_CONFLICT"  # Whale bullish, news bearish
+            confidence = min(100, whale_win_rate + abs(sentiment_score) * 5)
+        elif whale_signal == "SELL" and sentiment_score > 5:
+            conflict_level = "HIGH_CONFLICT"  # Whale bearish, news bullish
+            confidence = min(100, whale_win_rate + abs(sentiment_score) * 5)
+        else:
+            conflict_level = "ALIGNED"  # Whale agrees with sentiment
+            confidence = whale_win_rate
+        
+        return {
+            "whale_signal": whale_signal,
+            "sentiment_score": sentiment_score,
+            "conflict_level": conflict_level,
+            "confidence_score": confidence,
+            "recommendation": "STRONG_BUY" if confidence > 85 else "BUY" if confidence > 70 else "NEUTRAL",
+            "reasoning": f"{whale['name']} ({whale_win_rate}% win rate) is {whale_signal} while sentiment is {sentiment_score}"
+        }
+```
+
+### 4.2 Dune Analytics Integration
+
+```python
+# File: whales/dune_queries.py
+
+"""
+Free Dune Analytics queries for Polymarket data
+"""
+
+DUNE_QUERIES = {
+    "top_traders": """
+        SELECT 
+            trader,
+            SUM(volume) as total_volume,
+            COUNT(*) as trade_count,
+            SUM(CASE WHEN pnl > 0 THEN 1 ELSE 0 END) as winning_trades,
+            SUM(pnl) as total_pnl
+        FROM polymarket.trades
+        WHERE block_time > NOW() - INTERVAL '30 days'
+        GROUP BY trader
+        ORDER BY total_volume DESC
+        LIMIT 100
+    """,
+    
+    "whale_positions": """
+        SELECT 
+            holder,
+            market,
+            SUM(CASE WHEN outcome = 'Yes' THEN amount ELSE 0 END) as yes_position,
+            SUM(CASE WHEN outcome = 'No' THEN amount ELSE 0 END) as no_position
+        FROM polymarket.holdings
+        WHERE amount > 100000
+        GROUP BY holder, market
+    """,
+    
+    "profitable_wallets": """
+        SELECT 
+            trader,
+            SUM(pnl) as total_pnl,
+            AVG(pnl) as avg_pnl_per_trade,
+            COUNT(*) as total_trades
+        FROM polymarket.trades
+        GROUP BY trader
+        HAVING COUNT(*) > 10 AND SUM(pnl) > 0
+        ORDER BY total_pnl DESC
+    """
+}
+```
+
+---
+
+## PART 5: LANDING PAGE STRATEGY
+
+### 5.1 Hero Copy
+
+```markdown
+# AlphaTerminal
+## The Unfair Advantage for Prediction Market Traders
+
+**Beat the market by 30-60 seconds. Every time.**
+
+While other traders refresh Polymarket and pray, AlphaTerminal users:
+- Get breaking news before it hits the terminal
+- Copy-trade verified whales with 90%+ win rates  
+- Spot arbitrage opportunities the bots miss
+- Trade on AI-analyzed sentiment in <200ms
+
+**$50/month. Cancel anytime.**
+
+[Start 7-Day Free Trial] [See Live Demo]
+```
+
+### 5.2 Key Features Section
+
+```markdown
+## What You Get
+
+🚨 **Zero-Latency News Wire**
+Scans 15+ sources every 10 seconds. Walter Bloomberg, Investing.com, FXStreet, 
+and crypto news - all before they hit Polymarket's UI.
+
+🤖 **AI Sentiment Engine**
+Local LLM processes headlines in <200ms. No API costs. No latency. 
+Get impact scores (-10 to +10) with specific market mappings.
+
+🐋 **Whale Intelligence**
+Track 100+ verified smart money wallets. Win rates, position sizes, 
+and "Copy Confidence Scores" when whales trade against the news.
+
+⚡ **Vacuum Arbitrage**
+Detect logical gaps between related markets. If "BTC $100k by March" 
+is at 80% but "BTC $100k by 2025" is at 50%, that's free money.
+
+📊 **Conflict Signals**
+High-value alerts when 90% win-rate whales trade AGAINST the news sentiment. 
+They know something you don't.
+```
+
+### 5.3 Pricing Strategy
+
+```markdown
+## Pricing
+
+**Starter - Free**
+- 3 news sources (delayed 5 min)
+- Basic whale tracking (top 5)
+- 1 active alert
+- Community Discord
+
+**Pro - $50/month** ⭐ MOST POPULAR
+- All 15+ news sources (real-time)
+- Full whale intelligence (100+ wallets)
+- Unlimited alerts
+- AI sentiment analysis
+- Arbitrage scanner
+- Priority support
+
+**Alpha - $150/month**
+- Everything in Pro
+- Custom news sources
+- API access
+- WebSocket feeds
+- Dedicated support
+```
+
+### 5.4 Interactive Demo Component
+
+```typescript
+// Landing page interactive terminal demo
+// Shows a "live" arbitrage opportunity
+
+const DemoTerminal = () => {
+  return (
+    <div className="bg-black rounded-lg p-6 font-mono text-sm border border-gray-800">
+      <div className="flex items-center gap-2 mb-4 text-gray-400">
+        <div className="w-3 h-3 rounded-full bg-red-500" />
+        <div className="w-3 h-3 rounded-full bg-yellow-500" />
+        <div className="w-3 h-3 rounded-full bg-green-500" />
+        <span>AlphaTerminal v2.1</span>
+      </div>
+      
+      <div className="space-y-2">
+        <div className="text-green-400">[10:23:45] News Wire: "Trump considering tariff pause" - Impact: +8</div>
+        <div className="text-blue-400">[10:23:46] Whale Alert: WhaleKing bought $125K YES on Trump_2024</div>
+        <div className="text-yellow-400">[10:23:47] Arbitrage: BTC $100K gap detected (+2.8% profit)</div>
+        <div className="text-red-400 animate-pulse">[10:23:48] HIGH CONFLICT: Smart money bullish, news neutral</div>
+      </div>
+      
+      <div className="mt-4 p-3 bg-gray-900 rounded border-l-4 border-green-500">
+        <div className="text-white font-bold">BTC $100K Arbitrage Opportunity</div>
+        <div className="text-gray-400 text-xs mt-1">
+          Polymarket YES: 72.00% → Kalshi NO: 30.00%
+        </div>
+        <div className="text-green-400 text-xs mt-1">
+          Potential Profit: +2.8% ($2,800 on $100K)
+        </div>
+      </div>
+    </div>
+  );
+};
+```
+
+---
+
+## PART 6: EXECUTION PLAN (TODO STRUCTURE)
+
+```markdown
+# COMPLETE TODO LIST FOR ANTIGRAVITY AGENT
+
+## PHASE 1: SCRAPER BACKEND (Python/FastAPI)
+
+### [P1-1] Setup Project Structure
+- [ ] Create `scraper/` directory
+- [ ] Create `ai/` directory  
+- [ ] Create `arbitrage/` directory
+- [ ] Create `whales/` directory
+- [ ] Setup FastAPI main app
+- [ ] Add Docker Compose (Redis, PostgreSQL, Ollama)
+
+### [P1-2] Build Investing.com Scraper
+- [ ] Install playwright, playwright-stealth
+- [ ] Create `scraper/investing_com.py`
+- [ ] Target URL: https://www.investing.com/economic-calendar/
+- [ ] Extract: headline, impact, time, actual, forecast
+- [ ] Add stealth: random viewport, user-agent, proxy rotation
+- [ ] Schedule: 10-second intervals with jitter
+- [ ] Push to Redis queue
+
+### [P1-3] Build FXStreet Scraper
+- [ ] Create `scraper/fxstreet.py`
+- [ ] Target URL: https://www.fxstreet.com/news
+- [ ] Extract: headline, timestamp, category
+- [ ] Same stealth setup as P1-2
+
+### [P1-4] Build X/Twitter Monitor
+- [ ] Create `scraper/twitter_monitor.py`
+- [ ] Use Nitter instances (no API needed)
+- [ ] Target accounts: DeItaone, yourfavorito, elonmusk
+- [ ] Extract: tweet text, timestamp, engagement
+- [ ] Filter for: ALL CAPS, alarm emojis, "BREAKING"
+
+### [P1-5] Setup Message Queue
+- [ ] Configure Redis Streams
+- [ ] Create `news:raw` stream
+- [ ] Create `news:processed` stream
+- [ ] Create `arbitrage:opportunities` stream
+
+## PHASE 2: AI SENTIMENT ENGINE
+
+### [P2-1] Ollama Setup
+- [ ] Add Ollama to Docker Compose
+- [ ] Pull `mistral:7b-instruct-q4_K_M` model
+- [ ] Test local inference speed (<200ms target)
+
+### [P2-2] Sentiment Analysis Service
+- [ ] Create `ai/sentiment_engine.py`
+- [ ] Implement `analyze_sentiment(headline)` function
+- [ ] Use EXACT system prompt from Part 2
+- [ ] Parse JSON output with error handling
+- [ ] Add caching layer (Redis, 1-hour TTL)
+
+### [P2-3] Batch Processing Pipeline
+- [ ] Create `ai/batch_processor.py`
+- [ ] Consume from `news:raw` stream
+- [ ] Process batches of 5 headlines concurrently
+- [ ] Push results to `news:processed` stream
+
+## PHASE 3: ARBITRAGE DETECTION
+
+### [P3-1] Polymarket API Integration
+- [ ] Create `arbitrage/polymarket_client.py`
+- [ ] Gamma API: `/markets`, `/events` endpoints
+- [ ] CLOB API: `/price`, `/book` endpoints
+- [ ] Data API: `/holders`, `/trades` endpoints
+
+### [P3-2] Vacuum Detector
+- [ ] Create `arbitrage/vacuum_detector.py`
+- [ ] Define market relationships (parent/child)
+- [ ] Implement implication gap detection
+- [ ] Implement z-score calculation
+- [ ] Implement cointegration test
+
+### [P3-3] Cross-Exchange Scanner
+- [ ] Create `arbitrage/cross_exchange.py`
+- [ ] Polymarket vs Kalshi price comparison
+- [ ] Calculate profit after fees (2% threshold)
+
+### [P3-4] Real-Time Scanner
+- [ ] Create `arbitrage/scanner.py`
+- [ ] 5-second scan loop
+- [ ] WebSocket broadcast to frontend
+- [ ] Store active opportunities in Redis
+
+## PHASE 4: WHALE INTELLIGENCE
+
+### [W4-1] Wallet Data Fetching
+- [ ] Create `whales/data_fetcher.py`
+- [ ] Polymarket Data API `/holders` endpoint
+- [ ] Dune Analytics free queries
+- [ ] Cache wallet data (5-min TTL)
+
+### [W4-2] Clustering Engine
+- [ ] Create `whales/clustering.py`
+- [ ] Implement win rate calculation
+- [ ] Implement cluster assignment (smart/dumb/insider/mm)
+- [ ] Tag known entities from Arkham
+
+### [W4-3] Confidence Scoring
+- [ ] Create `whales/confidence_scorer.py`
+- [ ] Implement conflict detection
+- [ ] Calculate Copy Trade Confidence Score
+- [ ] Generate recommendations
+
+## PHASE 5: NEXT.JS FRONTEND
+
+### [F5-1] Dashboard Layout
+- [ ] Split-view layout: News Left, Charts Right
+- [ ] Real-time WebSocket connection
+- [ ] Dark theme (terminal aesthetic)
+
+### [F5-2] News Feed Component
+- [ ] Live wire ticker (top of page)
+- [ ] News cards with sentiment badges
+- [ ] Color coding: Green (bullish), Red (bearish)
+- [ ] Flash animation on high-impact news (>7 score)
+
+### [F5-3] Arbitrage Scanner UI
+- [ ] Active opportunities table
+- [ ] Profit percentage highlighting
+- [ ] "Execute" button (placeholder)
+- [ ] Auto-refresh every 5 seconds
+
+### [F5-4] Whale Tracking UI
+- [ ] Whale list with win rates
+- [ ] Recent activity feed
+- [ ] Conflict signal alerts
+- [ ] Copy-trade confidence scores
+
+### [F5-5] Alerts System
+- [ ] Create alert modal
+- [ ] Alert types: Price, Volume, Whale, Arbitrage
+- [ ] Push notifications (optional)
+
+## PHASE 6: LANDING PAGE
+
+### [L6-1] Hero Section
+- [ ] Animated terminal demo component
+- [ ] "Unfair advantage" headline
+- [ ] CTA buttons: Free Trial, Live Demo
+
+### [L6-2] Features Grid
+- [ ] 4 feature cards with icons
+- [ ] News wire, AI sentiment, Whale intel, Arbitrage
+
+### [L6-3] Pricing Section
+- [ ] 3-tier pricing (Free, Pro $50, Alpha $150)
+- [ ] Feature comparison table
+- [ ] Stripe integration (placeholder)
+
+### [L6-4] Social Proof
+- [ ] Testimonial cards
+- [ ] "Trusted by X traders" stats
+- [ ] Logos of supported platforms
+
+## PHASE 7: DEPLOYMENT
+
+### [D7-1] Docker Setup
+- [ ] Dockerfile for FastAPI backend
+- [ ] Dockerfile for Next.js frontend
+- [ ] Docker Compose with all services
+
+### [D7-2] Environment Variables
+- [ ] `.env.example` file
+- [ ] Proxy credentials
+- [ ] API keys (if any)
+- [ ] Database URLs
+
+### [D7-3] Documentation
+- [ ] README.md with setup instructions
+- [ ] API documentation
+- [ ] Deployment guide
+```
+
+---
+
+## PART 7: CRITICAL IMPLEMENTATION NOTES
+
+### 7.1 Proxy Strategy (Avoid Getting Banned)
+
+```python
+# Use rotating residential proxies
+# Recommended providers: BrightData, Oxylabs, Smartproxy
+
+PROXY_STRATEGY = {
+    "rotation": "per_request",  # New IP every request
+    "type": "residential",      # Not datacenter
+    "location": "us",           # US IPs for US markets
+    "sticky_sessions": False,   # No session persistence
+    "concurrent_limit": 50,     # Max concurrent connections
+}
+```
+
+### 7.2 Rate Limiting Strategy
+
+```python
+# Respectful scraping to avoid bans
+RATE_LIMITS = {
+    "investing_com": {"requests": 1, "per_seconds": 10},
+    "fxstreet": {"requests": 1, "per_seconds": 15},
+    "twitter": {"requests": 1, "per_seconds": 30},
+}
+```
+
+### 7.3 Database Schema (PostgreSQL)
+
+```sql
+-- News headlines table
+CREATE TABLE headlines (
+    id SERIAL PRIMARY KEY,
+    source VARCHAR(50),
+    headline TEXT,
+    raw_text TEXT,
+    impact_score INTEGER,
+    confidence INTEGER,
+    urgency VARCHAR(20),
+    relevant_markets JSONB,
+    created_at TIMESTAMP DEFAULT NOW(),
+    processed_at TIMESTAMP
+);
+
+-- Market prices table
+CREATE TABLE market_prices (
+    id SERIAL PRIMARY KEY,
+    market_id VARCHAR(100),
+    platform VARCHAR(20), -- polymarket, kalshi
+    yes_price DECIMAL(5,4),
+    no_price DECIMAL(5,4),
+    volume DECIMAL(20,2),
+    timestamp TIMESTAMP DEFAULT NOW()
+);
+
+-- Whale wallets table
+CREATE TABLE whale_wallets (
+    id SERIAL PRIMARY KEY,
+    address VARCHAR(42) UNIQUE,
+    name VARCHAR(100),
+    type VARCHAR(50), -- smart_money, insider, mm
+    win_rate DECIMAL(5,2),
+    total_volume DECIMAL(20,2),
+    tracked_since TIMESTAMP DEFAULT NOW()
+);
+
+-- Arbitrage opportunities table
+CREATE TABLE arbitrage_opportunities (
+    id SERIAL PRIMARY KEY,
+    type VARCHAR(50), -- cross_exchange, vacuum, statistical
+    market_a VARCHAR(100),
+    market_b VARCHAR(100),
+    profit_pct DECIMAL(5,2),
+    detected_at TIMESTAMP DEFAULT NOW(),
+    expired_at TIMESTAMP,
+    status VARCHAR(20) DEFAULT 'active'
+);
+```
+
+---
+
+## FINAL CHECKLIST FOR AGENT
+
+Before marking complete, verify:
+
+- [ ] All 4 news scrapers working (Investing.com, FXStreet, Twitter, Crypto)
+- [ ] Ollama responding in <200ms with valid JSON
+- [ ] Arbitrage scanner detecting 2%+ opportunities
+- [ ] Whale clustering assigning correct labels
+- [ ] Frontend showing real-time updates via WebSocket
+- [ ] Landing page has animated terminal demo
+- [ ] Docker Compose runs all services
+
+---
+
+**THIS IS YOUR BLUEPRINT. BUILD THE $50/MO SaaS. NO EXCUSES.**
